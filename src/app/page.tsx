@@ -1,66 +1,62 @@
-import Image from "next/image";
+import Link from "next/link";
 import styles from "./page.module.css";
 
-export default function Home() {
+// TypeScript interface based on equran.id API v2
+interface Surah {
+  nomor: number;
+  nama: string;
+  namaLatin: string;
+  jumlahAyat: number;
+  tempatTurun: string;
+  arti: string;
+}
+
+async function getSurahs(): Promise<Surah[]> {
+  const res = await fetch("https://equran.id/api/v2/surat", {
+    // Next.js will cache this request by default, which is good for static data like Surah list
+    next: { revalidate: 86400 } // Revalidate every day just in case
+  });
+
+  if (!res.ok) {
+    throw new Error("Failed to fetch surahs");
+  }
+
+  const data = await res.json();
+  return data.data;
+}
+
+export default async function Home() {
+  const surahs = await getSurahs();
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className={`container ${styles.main}`}>
+      <section className={styles.hero}>
+        <h1 className={styles.heroTitle}>Bismillah.</h1>
+        <p className={styles.heroDesc}>
+          Membaca, mendengarkan, dan memahami Al-Qur'an secara digital dengan antarmuka yang nyaman dan elegan.
+        </p>
+      </section>
+
+      <section className={styles.grid}>
+        {surahs.map((surah) => (
+          <Link href={`/surah/${surah.nomor}`} key={surah.nomor}>
+            <div className={`glass-panel ${styles.surahCard}`}>
+              <div className={styles.surahInfo}>
+                <div className={styles.surahNumber}>{surah.nomor}</div>
+                <div className={styles.surahDetails}>
+                  <h2>{surah.namaLatin}</h2>
+                  <div className={styles.surahMeta}>
+                    {surah.tempatTurun} • {surah.jumlahAyat} Ayat
+                  </div>
+                </div>
+              </div>
+              <div className={`arabic-text ${styles.surahArabic}`}>
+                {surah.nama}
+              </div>
+            </div>
+          </Link>
+        ))}
+      </section>
     </div>
   );
 }
